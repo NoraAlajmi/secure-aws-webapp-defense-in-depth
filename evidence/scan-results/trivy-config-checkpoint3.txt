@@ -1,0 +1,27 @@
+2026-08-01T18:53:55+03:00	INFO	[misconfig] Misconfiguration scanning is enabled
+2026-08-01T18:53:55+03:00	INFO	[checks-client] Using existing checks from cache	path="/home/noraalajmi/.cache/trivy/policy/content"
+2026-08-01T18:53:58+03:00	INFO	[terraform scanner] Scanning root module	file_path="."
+2026-08-01T18:53:58+03:00	INFO	[terraform executor] Ignore finding	rule="aws-ec2-no-public-egress-sgr" range="security_groups.tf:24"
+2026-08-01T18:53:58+03:00	INFO	Detected config files	num=3
+
+Report Summary
+
+┌────────────────────┬───────────┬───────────────────┐
+│       Target       │   Type    │ Misconfigurations │
+├────────────────────┼───────────┼───────────────────┤
+│ .                  │ terraform │         0         │
+├────────────────────┼───────────┼───────────────────┤
+│ ecs.tf             │ terraform │         0         │
+├────────────────────┼───────────┼───────────────────┤
+│ security_groups.tf │ terraform │         0         │
+└────────────────────┴───────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+📣 [34mNotices:[0m
+  - Version 0.72.0 of Trivy is now available, current version is 0.69.3
+
+To suppress version checks, run Trivy scans with the --skip-version-check flag
+

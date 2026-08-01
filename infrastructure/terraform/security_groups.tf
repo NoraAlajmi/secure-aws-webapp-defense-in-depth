@@ -15,6 +15,7 @@ resource "aws_security_group" "vpc_endpoints" {
     cidr_blocks = [var.private_subnet_cidr]
   }
 
+  #trivy:ignore:AWS-0104 Destination is the endpoint ENI itself (an AWS-managed PrivateLink interface, not a general host); AWS doesn't publish a narrower per-endpoint CIDR to scope to. Documented in docs/SECURITY-CONTROLS.md.
   egress {
     description = "HTTPS only - endpoint ENIs only ever talk to AWS APIs"
     from_port   = 443

@@ -27,3 +27,24 @@ output "s3_gateway_endpoint_id" {
   description = "ID of the S3 gateway endpoint."
   value       = aws_vpc_endpoint.s3.id
 }
+
+output "ecr_repository_url" {
+  description = "URL of the application ECR repository."
+  value       = aws_ecr_repository.app.repository_url
+}
+
+output "ecs_cluster_name" {
+  description = "Name of the ECS cluster."
+  value       = aws_ecs_cluster.main.name
+}
+
+output "ecs_task_definition_arn" {
+  description = "ARN of the latest app task definition revision."
+  value       = aws_ecs_task_definition.app.arn
+}
+
+output "app_secret_arn" {
+  description = "ARN of the application secret in Secrets Manager."
+  value       = aws_secretsmanager_secret.app.arn
+  sensitive   = true
+}

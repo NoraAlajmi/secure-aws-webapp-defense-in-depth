@@ -16,6 +16,17 @@ As the project progresses:
 - GitHub OIDC is used for all CI/CD AWS access — no long-lived credentials
   are ever stored in GitHub Secrets
 
+**ECS execution role vs. task role**, deliberately kept separate:
+- The **execution role** is assumed by the ECS agent itself (not application
+  code) to pull the image from ECR, write container logs, and fetch the app
+  secret from Secrets Manager during container startup. Scoped to exactly
+  those actions on exactly those resources (the one ECR repo, the one
+  secret, the one KMS key) — not account-wide.
+- The **task role** is assumed by the application code running inside the
+  container. It starts empty at this checkpoint (no app code exists yet to
+  define what it needs) and gets permissions added only once there's an
+  actual requirement — never granted speculatively.
+
 ## Network
 
 - No NAT Gateway. The Fargate task in the private subnet reaches only
@@ -28,15 +39,24 @@ As the project progresses:
 
 ## Encryption
 
-- Encryption at rest via a customer-managed KMS key (S3, logs, ECR).
-- _(Details filled in as resources are built — see docs/COST-TRACKER.md for
-  the KMS key's cost and lifecycle notes.)_
+- Single customer-managed KMS key, used consistently across the project:
+  CloudWatch Log Groups (VPC flow logs, app logs), the ECR repository
+  (image layers), and the Secrets Manager secret. S3 will reference the
+  same key once storage resources are added.
+- The application secret is never a plaintext value in source: Terraform
+  generates it (`random_password`) and only the mechanism for injecting it
+  into the container (via the `secrets` block, not an environment variable)
+  is committed.
+- Key rotation enabled on the CMK. Key deletion has an unavoidable 7-30 day
+  minimum wait once scheduled — see docs/COST-TRACKER.md.
 
 ## Logging and Monitoring
 
-- CloudWatch Log Groups with explicit, bounded retention (never "Never
-  expire").
-- VPC Flow Logs enabled for network visibility.
+- Two CloudWatch Log Groups, both KMS-encrypted with 7-day explicit
+  retention (never "Never expire"): VPC Flow Logs (network-level
+  visibility) and application container logs (awslogs driver on the
+  Fargate task definition).
+- Container Insights is intentionally not enabled — see Accepted Risks.
 
 ## CI/CD Security
 
@@ -51,10 +71,14 @@ As the project progresses:
 
 ## Accepted Risks / Documented Exceptions
 
-All four are documented, scoped `checkov:skip` annotations in the Terraform
-source (not blanket suppressions) — re-verified clean on every scan.
+All entries below are documented, scoped skip/ignore annotations in the
+Terraform source itself (not blanket suppressions) — re-verified clean on
+every scan across Checkov, TFLint, and Trivy config scanning.
 
-| Check | Resource | Why accepted |
-|---|---|---|
-| CKV_AWS_109, CKV_AWS_111, CKV_AWS_356 | `aws_iam_policy_document.kms_key_policy` (kms.tf) | `Resource: "*"` in a KMS key policy scopes to "this key only" — it's a resource-based policy already attached to a single CMK, not a general IAM policy. This is AWS's own documented pattern for KMS key policies. Self-referencing the key's own ARN would create a Terraform circular dependency (the policy document feeds the key resource, which would have to feed back into the policy). |
-| CKV_AWS_338 | `aws_cloudwatch_log_group.vpc_flow_logs` (logging.tf) | 7-day retention is a deliberate cost-control choice for this lab/portfolio project (see docs/COST-TRACKER.md and the project's cost policy), not a compliance-driven production log group. Retention is explicit, never "Never expire," per project rules — it's just short by design. |
+| Check | Tool | Resource | Why accepted |
+|---|---|---|---|
+| CKV_AWS_109, CKV_AWS_111, CKV_AWS_356 | Checkov | `aws_iam_policy_document.kms_key_policy` (kms.tf) | `Resource: "*"` in a KMS key policy scopes to "this key only" — it's a resource-based policy already attached to a single CMK, not a general IAM policy. This is AWS's own documented pattern for KMS key policies. Self-referencing the key's own ARN would create a Terraform circular dependency (the policy document feeds the key resource, which would have to feed back into the policy). |
+| CKV_AWS_338 | Checkov | `aws_cloudwatch_log_group.vpc_flow_logs`, `aws_cloudwatch_log_group.app` (logging.tf) | 7-day retention is a deliberate cost-control choice for this lab/portfolio project (see docs/COST-TRACKER.md and the project's cost policy), not a compliance-driven production log group. Retention is explicit, never "Never expire," per project rules — it's just short by design. |
+| CKV_AWS_65 | Checkov | `aws_ecs_cluster.main` (ecs.tf) | Container Insights costs ~$4.80/month even for one cluster/service/task (16 custom metrics × $0.30/metric, verified against current CloudWatch pricing), with no session-scoped way to disable it automatically. Not justified when ECS console screenshots already demonstrate the deployment for portfolio purposes. |
+| CKV2_AWS_57 | Checkov | `aws_secretsmanager_secret.app` (secrets.tf) | The secret is a synthetic placeholder (`random_password`) demonstrating the Secrets Manager → ECS injection pattern, not a real backing credential anything actually rotates against. Automatic rotation requires a rotation Lambda — added cost/complexity not justified until a real credential exists. Production deployment would enable this tied to the real credential source. |
+| AWS-0104 | Trivy (tfsec rules) | `aws_security_group.vpc_endpoints` egress (security_groups.tf) | Destination is the VPC interface endpoint's own ENI — an AWS-managed PrivateLink interface, not a general-purpose host. AWS doesn't publish a narrower per-endpoint CIDR to scope egress to; this is standard practice for endpoint security groups. |

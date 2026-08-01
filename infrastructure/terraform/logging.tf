@@ -60,3 +60,17 @@ resource "aws_flow_log" "vpc" {
     Name = "${var.project_name}-vpc-flow-log"
   }
 }
+
+# Application container logs (awslogs driver, referenced from the Fargate
+# task definition in ecs.tf). Same retention/encryption pattern as the VPC
+# flow log group above.
+resource "aws_cloudwatch_log_group" "app" {
+  #checkov:skip=CKV_AWS_338:7-day retention is a deliberate cost-control choice for this lab/portfolio project (see docs/COST-TRACKER.md and cost policy), not a compliance-driven production log group. Documented in docs/SECURITY-CONTROLS.md accepted risks.
+  name              = "/${var.project_name}/app"
+  retention_in_days = 7
+  kms_key_id        = aws_kms_key.main.arn
+
+  tags = {
+    Name = "${var.project_name}-app-logs"
+  }
+}

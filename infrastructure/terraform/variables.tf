@@ -51,3 +51,27 @@ variable "private_subnet_cidr" {
   type        = string
   default     = "10.0.10.0/24"
 }
+
+variable "container_image_tag" {
+  description = "Tag of the image in ECR that the task definition references. No image has been pushed yet as of Checkpoint 3 - CI/CD will push a real tag (e.g. a git SHA) before the task can actually run. Left as a variable rather than hardcoded 'latest' so CI can pin an immutable tag later."
+  type        = string
+  default     = "latest"
+}
+
+variable "container_port" {
+  description = "Port the application container listens on."
+  type        = number
+  default     = 8080
+}
+
+variable "task_cpu" {
+  description = "Fargate task-level vCPU units (256 = 0.25 vCPU), matching the Architecture Gate cost estimate."
+  type        = string
+  default     = "256"
+}
+
+variable "task_memory" {
+  description = "Fargate task-level memory in MiB (512 = 0.5 GB), matching the Architecture Gate cost estimate."
+  type        = string
+  default     = "512"
+}
