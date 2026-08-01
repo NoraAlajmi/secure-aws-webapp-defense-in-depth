@@ -48,3 +48,13 @@ output "app_secret_arn" {
   value       = aws_secretsmanager_secret.app.arn
   sensitive   = true
 }
+
+output "alb_dns_name" {
+  description = "Public DNS name of the ALB - use this to test the deployed app (http://<this>/health)."
+  value       = aws_lb.main.dns_name
+}
+
+output "ecs_service_name" {
+  description = "Name of the ECS service."
+  value       = aws_ecs_service.app.name
+}

@@ -25,10 +25,6 @@ resource "aws_ecs_task_definition" "app" {
       image     = "${aws_ecr_repository.app.repository_url}:${var.container_image_tag}"
       essential = true
 
-      # No image has been pushed to ECR yet as of this checkpoint - this
-      # task definition is valid Terraform but cannot actually run until
-      # CI/CD pushes a real image (a future checkpoint).
-
       portMappings = [
         {
           containerPort = var.container_port
@@ -38,9 +34,12 @@ resource "aws_ecs_task_definition" "app" {
 
       readonlyRootFilesystem = true
 
+      # Matches app.py's os.environ["FLASK_SECRET_KEY"] - the app fails to
+      # start (KeyError) if this isn't injected, so a missing/misnamed
+      # secret shows up immediately as a failed task, not a silent gap.
       secrets = [
         {
-          name      = "APP_SECRET"
+          name      = "FLASK_SECRET_KEY"
           valueFrom = aws_secretsmanager_secret.app.arn
         }
       ]
@@ -58,5 +57,35 @@ resource "aws_ecs_task_definition" "app" {
 
   tags = {
     Name = "${var.project_name}-app-task"
+  }
+}
+
+resource "aws_ecs_service" "app" {
+  name            = "${var.project_name}-app-service"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.app.arn
+  desired_count   = 1
+  launch_type     = "FARGATE"
+
+  network_configuration {
+    subnets          = [aws_subnet.private.id]
+    security_groups  = [aws_security_group.fargate_task.id]
+    assign_public_ip = false # the whole point of the private-subnet design
+  }
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.app.arn
+    container_name   = "app"
+    container_port   = var.container_port
+  }
+
+  # Give the task time to pass its first health check before ECS considers
+  # a failed check a reason to kill it.
+  health_check_grace_period_seconds = 30
+
+  depends_on = [aws_lb_listener.http]
+
+  tags = {
+    Name = "${var.project_name}-app-service"
   }
 }

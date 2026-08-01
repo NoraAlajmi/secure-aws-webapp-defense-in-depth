@@ -7,3 +7,7 @@ project_name = "secure-aws-webapp"
 environment  = "lab"
 owner        = "Nora"
 delete_after = "2026-08-31"
+
+# REQUIRED, no default - get your current IP from https://checkip.amazonaws.com
+# and append /32. This restricts ALB access to only you for testing.
+allowed_ip_cidr = "203.0.113.10/32"

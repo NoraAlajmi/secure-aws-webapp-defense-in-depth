@@ -59,15 +59,20 @@ variable "container_image_tag" {
 }
 
 variable "container_port" {
-  description = "Port the application container listens on."
+  description = "Port the application container listens on (the Flask app in app/ binds to 5000)."
   type        = number
-  default     = 8080
+  default     = 5000
 }
 
 variable "task_cpu" {
   description = "Fargate task-level vCPU units (256 = 0.25 vCPU), matching the Architecture Gate cost estimate."
   type        = string
   default     = "256"
+}
+
+variable "allowed_ip_cidr" {
+  description = "Your IP in CIDR form (e.g. 203.0.113.10/32), used to restrict ALB ingress for this lab. No default on purpose - must be supplied via a gitignored terraform.tfvars, never committed. Get your IP via https://checkip.amazonaws.com and append /32."
+  type        = string
 }
 
 variable "task_memory" {
