@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars to override defaults locally. terraform.tfvars is
+# gitignored — this example file contains no secrets, only non-sensitive
+# defaults, and is safe to commit.
+
+aws_region   = "us-east-1"
+project_name = "secure-aws-webapp"
+environment  = "lab"
+owner        = "Nora"
+delete_after = "2026-08-31"

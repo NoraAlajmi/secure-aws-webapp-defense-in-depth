@@ -51,5 +51,10 @@ As the project progresses:
 
 ## Accepted Risks / Documented Exceptions
 
-_(None yet. Any manual Console change or accepted scan finding will be
-recorded here with rationale.)_
+All four are documented, scoped `checkov:skip` annotations in the Terraform
+source (not blanket suppressions) — re-verified clean on every scan.
+
+| Check | Resource | Why accepted |
+|---|---|---|
+| CKV_AWS_109, CKV_AWS_111, CKV_AWS_356 | `aws_iam_policy_document.kms_key_policy` (kms.tf) | `Resource: "*"` in a KMS key policy scopes to "this key only" — it's a resource-based policy already attached to a single CMK, not a general IAM policy. This is AWS's own documented pattern for KMS key policies. Self-referencing the key's own ARN would create a Terraform circular dependency (the policy document feeds the key resource, which would have to feed back into the policy). |
+| CKV_AWS_338 | `aws_cloudwatch_log_group.vpc_flow_logs` (logging.tf) | 7-day retention is a deliberate cost-control choice for this lab/portfolio project (see docs/COST-TRACKER.md and the project's cost policy), not a compliance-driven production log group. Retention is explicit, never "Never expire," per project rules — it's just short by design. |

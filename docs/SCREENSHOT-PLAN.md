@@ -8,7 +8,8 @@ per checkpoint.
 | Checkpoint | Evidence Item | Filename | Status |
 |---|---|---|---|
 | 0 | Preflight verification (identity, MFA, budgets, region) | _(verified via text confirmation, not screenshotted)_ | Complete |
-| 1 | Repository initialization | _(pending)_ | In progress |
+| 1 | Repository initialization | _(verified via `gh repo view` output, no screenshot needed)_ | Complete |
+| 2 | Terraform VPC/network baseline: fmt, validate, tflint, checkov | evidence/scan-results/terraform-validation-checkpoint2.txt, evidence/scan-results/checkov-checkpoint2.txt | Complete |
 
 Screenshots are never requested for: passwords, access keys, secret keys,
 session tokens, MFA codes/QR codes, AWS account ID, personal email, payment
