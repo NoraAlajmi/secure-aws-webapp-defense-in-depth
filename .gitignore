@@ -1,0 +1,37 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+credentials
+secrets
+*credentials*.csv
+*.pem
+*.key
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+*.tfplan
+crash.log
+crash.*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Scanner caches / temp
+.trivycache/
+.checkov/
+*.tmp
+tmp/
+
+# Mentor prompt (never published)
+docs/AGENT-INSTRUCTIONS.md
+
+# Local tooling config (not part of the project)
+.claude/
+
